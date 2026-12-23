@@ -1,0 +1,2 @@
+# GhostOS SELinux property type
+type ghostos_prop, property_type;

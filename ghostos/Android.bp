@@ -1,0 +1,8 @@
+// GhostOS custom modules
+prebuilt_etc {
+    name: "init.ghostos.rc",
+    src: "init/init.ghostos.rc",
+    sub_dir: "init",
+    vendor: true,
+    installable: true,
+}

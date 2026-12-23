@@ -1,0 +1,9 @@
+# Build outputs and synced AOSP tree
+/aosp/
+/out/
+*.iso
+*.img
+*.zip
+!ghostos/branding/bootanimation.zip
+*.pyc
+.DS_Store

@@ -1,0 +1,65 @@
+name: GhostOS Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap-iso:
+    name: Bootstrap / Installer ISO (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ISO tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            xorriso grub-pc-bin grub-efi-amd64-bin mtools squashfs-tools cpio
+      - name: Build Bootstrap ISO
+        run: ./tools/build_bootstrap_iso.sh out/GhostOS-1.0.0-x86_64-bootstrap.iso
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GhostOS-Bootstrap-x86_64
+          path: out/GhostOS-1.0.0-x86_64-bootstrap.iso
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" out/GhostOS-1.0.0-x86_64-bootstrap.iso --clobber
+
+  aosp-build:
+    name: AOSP ${{ matrix.arch }}
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: [self-hosted, linux, x64, ghostos-build]
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86, x86_64, arm, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup and sync AOSP
+        run: ./tools/setup.sh
+      - name: Build GhostOS and ISO
+        run: |
+          if [ "${{ matrix.arch }}" = "x86" ] || [ "${{ matrix.arch }}" = "x86_64" ]; then
+            ./tools/build.sh "${{ matrix.arch }}" --iso -j"$(nproc)"
+          else
+            ./tools/build.sh "${{ matrix.arch }}" -j"$(nproc)"
+          fi
+      - name: Upload image artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GhostOS-${{ matrix.arch }}
+          path: |
+            out/GhostOS-*.iso
+            aosp/out/target/product/*/system.img
+            aosp/out/target/product/*/super.img
+            aosp/out/target/product/*/kernel
+            aosp/out/target/product/*/ramdisk.img
+          if-no-files-found: warn
