@@ -4,7 +4,7 @@
   Generated from https://android.googlesource.com/platform/manifest/+/refs/tags/android-17.0.0_r2/default.xml
   Usage:
     repo init -u https://github.com/Defaultuesr/GhostOS -m manifest/ghostos.xml
-    repo sync -c -j4 --no-tags
+    repo sync -c -j4
 -->
 <manifest>
   <remote  name="aosp"
